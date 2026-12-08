@@ -19,7 +19,7 @@ Preview and production use the same Neon database unless Neon preview branching 
 | --- | --- |
 | Upload, private storage, screening, quarantine | **Live.** Structural screening only; no malware engine connected (`SCANNER_URL`) |
 | Text PDF extraction (`unpdf`) | **Live** |
-| OCR of scanned PDFs (`tesseract.js`) | **Live code, verified in CI.** On Vercel it downloads language data on first use, so the first OCR job is slow; check it on the preview with `alder-ridge-q3-2026-certificate-scanned.pdf` |
+| OCR of scanned PDFs (`tesseract.js`) | **Live.** Verified in CI and on the Vercel preview with a scanned certificate. Language data downloads on first use, so the first OCR job on a cold function takes longer |
 | Covenant extraction | **Live, deterministic** (`pattern-v1`). Tuned to common middle-market drafting; the synthetic agreements follow that form. Real agreements will produce more blanks and flags |
 | AI-assisted extraction | **Built, off.** Needs an approved provider, the admin toggle, and `AI_GATEWAY_API_KEY`/OIDC. Model ids in `AI_APPROVED_MODELS` need confirming against the AI Gateway catalogue |
 | Review, independent approval, amendments, waivers, tests, breaches, reporting calendar, audit, export | **Live** |
@@ -34,9 +34,10 @@ Preview and production use the same Neon database unless Neon preview branching 
 
 ## Verified
 
-- GitHub Actions: typecheck, 43 tests against Postgres 17, production build. All passing.
+- GitHub Actions: typecheck, 44 tests against Postgres 17, production build. All passing.
 - The tests cover the acceptance criteria. Other institutions are isolated by id, link, search, export and background job, plus raw RLS. Analysts can't self-approve, and borrowers see only their own requests. 1.10× DSCR against a 1.25× minimum gives Potential Breach with citations, and missing inputs give Insufficient Evidence. Amendment and waiver dates apply correctly, and earlier results reproduce. Reprocessing doesn't duplicate anything. Injected instructions change nothing.
-- Vercel preview: migrations and seed ran on Neon with private Blob, and the screens were checked by hand.
+- Vercel preview: migrations and seed ran on Neon with private Blob. Checked by hand: portfolio, the loan workspace (register, source panel, tests worksheet, history diff), review queue, watchlist, admin, a borrower upload processed end to end, and an OCR upload.
+- Found and fixed on the preview: tesseract's worker files were missing from the Vercel bundle, and a crashed job could leave a document stuck. Dead jobs are now marked failed and the document can be retried.
 
 ## Controls that need verification before real data
 
