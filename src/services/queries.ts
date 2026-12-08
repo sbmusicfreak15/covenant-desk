@@ -8,6 +8,14 @@ import { accessibleLoanIds, assertLoanAccess, assertPerm, type Ctx } from "@/aut
 import { NotFoundError } from "@/auth/errors";
 import { loanStatusSummary } from "./testing";
 
+// pg does not allow concurrent queries on one client (a transaction). Drizzle queries are lazy
+// thenables, so awaiting them one at a time runs them in order.
+async function sequential<T extends readonly unknown[]>(queries: { [K in keyof T]: PromiseLike<T[K]> }): Promise<T> {
+  const out: unknown[] = [];
+  for (const q of queries as readonly PromiseLike<unknown>[]) out.push(await q);
+  return out as unknown as T;
+}
+
 export async function portfolioRows(ctx: Ctx) {
   return withTenant(ctx.institutionId, async (tx) => {
     const ids = await accessibleLoanIds(tx, ctx);
@@ -32,25 +40,23 @@ export async function loanWorkspace(ctx: Ctx, loanId: string) {
     const [row] = await tx.select({ loan: loans, borrower: borrowers }).from(loans)
       .innerJoin(borrowers, eq(borrowers.id, loans.borrowerId)).where(eq(loans.id, loanId));
     if (!row) throw new NotFoundError("Loan not found");
-    const [covs, tests, obligations, docs, inputs, maps, ws, pend, breaches, loanAlerts, people, history, requests, runs] = await Promise.all([
-      tx.select().from(covenants).where(eq(covenants.loanId, loanId)).orderBy(covenants.category, covenants.key, covenants.version),
-      tx.select().from(covenantTests).where(eq(covenantTests.loanId, loanId)).orderBy(desc(covenantTests.periodEnd), desc(covenantTests.computedAt)),
-      tx.select().from(reportingObligations).where(eq(reportingObligations.loanId, loanId)).orderBy(desc(reportingObligations.dueDate)),
-      tx.select().from(documents).where(eq(documents.loanId, loanId)).orderBy(desc(documents.uploadedAt)),
-      tx.select().from(financialInputs).where(eq(financialInputs.loanId, loanId)).orderBy(desc(financialInputs.periodEnd), financialInputs.lineItem),
-      tx.select().from(inputMappings).where(eq(inputMappings.loanId, loanId)).orderBy(inputMappings.metric, desc(inputMappings.version)),
-      tx.select().from(waivers).where(eq(waivers.loanId, loanId)).orderBy(desc(waivers.createdAt)),
-      tx.select().from(approvals).where(and(eq(approvals.loanId, loanId), eq(approvals.status, "pending"))),
-      tx.select().from(breachRecords).where(eq(breachRecords.loanId, loanId)),
-      tx.select().from(alerts).where(eq(alerts.loanId, loanId)).orderBy(desc(alerts.publishedAt)),
-      tx.select({ id: users.id, name: users.name, role: users.role }).from(users),
-      ctx.perms.has("audit.read") || ctx.perms.has("loan.read")
+    const covs = await tx.select().from(covenants).where(eq(covenants.loanId, loanId)).orderBy(covenants.category, covenants.key, covenants.version);
+    const tests = await tx.select().from(covenantTests).where(eq(covenantTests.loanId, loanId)).orderBy(desc(covenantTests.periodEnd), desc(covenantTests.computedAt));
+    const obligations = await tx.select().from(reportingObligations).where(eq(reportingObligations.loanId, loanId)).orderBy(desc(reportingObligations.dueDate));
+    const docs = await tx.select().from(documents).where(eq(documents.loanId, loanId)).orderBy(desc(documents.uploadedAt));
+    const inputs = await tx.select().from(financialInputs).where(eq(financialInputs.loanId, loanId)).orderBy(desc(financialInputs.periodEnd), financialInputs.lineItem);
+    const maps = await tx.select().from(inputMappings).where(eq(inputMappings.loanId, loanId)).orderBy(inputMappings.metric, desc(inputMappings.version));
+    const ws = await tx.select().from(waivers).where(eq(waivers.loanId, loanId)).orderBy(desc(waivers.createdAt));
+    const pend = await tx.select().from(approvals).where(and(eq(approvals.loanId, loanId), eq(approvals.status, "pending")));
+    const breaches = await tx.select().from(breachRecords).where(eq(breachRecords.loanId, loanId));
+    const loanAlerts = await tx.select().from(alerts).where(eq(alerts.loanId, loanId)).orderBy(desc(alerts.publishedAt));
+    const people = await tx.select({ id: users.id, name: users.name, role: users.role }).from(users);
+    const history = await (ctx.perms.has("audit.read") || ctx.perms.has("loan.read")
         ? tx.select().from(auditEvents).where(eq(auditEvents.loanId, loanId)).orderBy(desc(auditEvents.id)).limit(200)
-        : Promise.resolve([]),
-      tx.select().from(uploadRequests).where(eq(uploadRequests.loanId, loanId)).orderBy(desc(uploadRequests.createdAt)),
-      tx.select({ id: extractionRuns.id, documentId: extractionRuns.documentId, extractor: extractionRuns.extractor, warnings: extractionRuns.warnings, createdAt: extractionRuns.createdAt })
-        .from(extractionRuns).innerJoin(documents, eq(documents.id, extractionRuns.documentId)).where(eq(documents.loanId, loanId)),
-    ]);
+        : Promise.resolve([]));
+    const requests = await tx.select().from(uploadRequests).where(eq(uploadRequests.loanId, loanId)).orderBy(desc(uploadRequests.createdAt));
+    const runs = await tx.select({ id: extractionRuns.id, documentId: extractionRuns.documentId, extractor: extractionRuns.extractor, warnings: extractionRuns.warnings, createdAt: extractionRuns.createdAt })
+        .from(extractionRuns).innerJoin(documents, eq(documents.id, extractionRuns.documentId)).where(eq(documents.loanId, loanId));
     const [analyst] = row.loan.primaryAnalystId ? people.filter((p) => p.id === row.loan.primaryAnalystId) : [];
     const summary = (await loanStatusSummary(tx, [loanId])).get(loanId)!;
     return {
@@ -66,7 +72,7 @@ export async function reviewQueue(ctx: Ctx) {
     if (!ids.length) return { approvals: [], drafts: [], mappings: [], inputs: [], waivers: [], overdue: [], loans: new Map<string, string>() };
     const loanNames = new Map((await tx.select({ id: loans.id, ref: loans.reference, name: borrowers.name }).from(loans)
       .innerJoin(borrowers, eq(borrowers.id, loans.borrowerId)).where(inArray(loans.id, ids))).map((l) => [l.id, `${l.name} · ${l.ref}`]));
-    const [ap, drafts, maps, inputs, ws, overdue, people] = await Promise.all([
+    const [ap, drafts, maps, inputs, ws, overdue, people] = await sequential([
       tx.select().from(approvals).where(and(inArray(approvals.loanId, ids), eq(approvals.status, "pending"))).orderBy(approvals.requestedAt),
       tx.select().from(covenants).where(and(inArray(covenants.loanId, ids), eq(covenants.status, "draft"))).orderBy(covenants.createdAt),
       tx.select().from(inputMappings).where(and(inArray(inputMappings.loanId, ids), eq(inputMappings.status, "draft"))),

@@ -27,7 +27,13 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["pg", "@napi-rs/canvas", "tesseract.js", "unpdf"],
   outputFileTracingIncludes: {
-    "/**": ["./demo-data/files/**", "./demo-data/feeds/**"],
+    "/**": [
+      "./demo-data/files/**",
+      "./demo-data/feeds/**",
+      "./node_modules/tesseract.js/**",
+      "./node_modules/tesseract.js-core/**",
+      "./node_modules/@napi-rs/canvas*/**",
+    ],
   },
   experimental: {
     serverActions: { bodySizeLimit: "5mb" },

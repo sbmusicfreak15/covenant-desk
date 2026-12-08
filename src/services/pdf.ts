@@ -14,13 +14,18 @@ export async function extractPdfPages(buf: Buffer, opts: { ocr?: boolean } = {})
   const ocrEnabled = opts.ocr ?? process.env.OCR_ENABLED !== "false";
   if (needOcr.length && ocrEnabled) {
     const { createWorker } = await import("tesseract.js");
-    const worker = await createWorker("eng", 1, { cachePath: process.env.OCR_CACHE_DIR ?? "/tmp/tesseract" });
+    let workerError: unknown = null;
+    const worker = await createWorker("eng", 1, {
+      cachePath: process.env.OCR_CACHE_DIR ?? "/tmp/tesseract",
+      errorHandler: (e: unknown) => { workerError = e; },
+    });
     try {
       const { renderPageAsImage } = await import("unpdf");
       for (const p of needOcr) {
         const doc = await getDocumentProxy(new Uint8Array(buf));
         const img = await renderPageAsImage(doc, p.page, { canvasImport: () => import("@napi-rs/canvas"), scale: 2 });
         const { data } = await worker.recognize(Buffer.from(img as Uint8Array));
+        if (workerError) throw new Error("OCR worker failed");
         p.text = normalizeWhitespace(data.text);
         p.ocr = true;
       }
