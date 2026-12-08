@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { withTenant } from "@/db/client";
-import { approvals, breachRecords, covenantTests } from "@/db/schema";
+import { approvals, breachRecords, covenantTests, covenants } from "@/db/schema";
+import { quarterLabel } from "@/domain/periods";
 import { assertLoanAccess, assertPerm, type Ctx } from "@/auth/context";
 import { NotFoundError, SelfApprovalError, ValidationError } from "@/auth/errors";
 import { audit } from "./audit";
@@ -14,6 +15,7 @@ export async function proposeBreach(ctx: Ctx, testId: string, note: string) {
     if (!t) throw new NotFoundError();
     await assertLoanAccess(tx, ctx, t.loanId, "breach.propose");
     if (t.status !== "potential_breach") throw new ValidationError("Only a Potential Breach can be proposed for confirmation");
+    const [cov] = await tx.select({ title: covenants.title }).from(covenants).where(eq(covenants.id, t.covenantId));
     const [b] = await tx.insert(breachRecords).values({
       institutionId: ctx.institutionId, loanId: t.loanId, covenantTestId: t.id, covenantKey: t.covenantKey, periodEnd: t.periodEnd,
       status: "proposed", proposedBy: ctx.userId, proposalNote: note?.slice(0, 1000) || null,
@@ -21,7 +23,7 @@ export async function proposeBreach(ctx: Ctx, testId: string, note: string) {
     if (!b) throw new ValidationError("A breach record already exists for this covenant and period");
     const [a] = await tx.insert(approvals).values({
       institutionId: ctx.institutionId, loanId: t.loanId, entityType: "breach", entityId: b.id,
-      summary: `Confirm breach of ${t.covenantKey} for ${t.periodEnd}`, requestedBy: ctx.userId, reason: note || null,
+      summary: `Confirm breach of ${cov?.title ?? t.covenantKey}, ${quarterLabel(t.periodEnd)}`, requestedBy: ctx.userId, reason: note || null,
     }).returning();
     await audit(tx, ctx, { action: "breach.proposed", entityType: "breach", entityId: b.id, loanId: t.loanId, reason: note, metadata: { approval: a.id, test: t.id } });
     return b;
