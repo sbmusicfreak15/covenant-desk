@@ -20,7 +20,7 @@ const FILES = path.join(process.cwd(), "demo-data/files");
 export const DEMO_SLUG = "harbor-pine-demo";
 export const OTHER_SLUG = "ridgeline-demo";
 /** Bump when the synthetic data changes; demo-only databases are rebuilt on the next deploy. */
-export const SEED_VERSION = "3";
+export const SEED_VERSION = "4";
 
 type Person = { email: string; name: string; role: Role; grants?: string[]; borrower?: string };
 
