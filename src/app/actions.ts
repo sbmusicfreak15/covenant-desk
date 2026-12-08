@@ -83,6 +83,10 @@ export async function demoLogin(form: FormData) {
     .where(and(eq(users.id, userId), eq(users.status, "active")));
   if (!row?.isDemo) redirect("/login?error=Unknown%20demo%20account");
   await startSession(row.user, "demo");
+  const { audit } = await import("@/services/audit");
+  const { withTenant: wt } = await import("@/db/client");
+  const { makeCtx } = await import("@/auth/context");
+  await wt(row.user.institutionId, (tx) => audit(tx, makeCtx(row.user, true), { action: "session.signed_in", entityType: "user", entityId: row.user.id, metadata: { method: "demo" } }));
   redirect(row.user.role === "borrower_contributor" ? "/borrower" : row.user.role === "institution_admin" ? "/admin" : "/portfolio");
 }
 

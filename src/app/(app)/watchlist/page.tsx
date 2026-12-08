@@ -6,7 +6,7 @@ import { withTenant } from "@/db/client";
 import { users } from "@/db/schema";
 import { inArray } from "drizzle-orm";
 import { Notices, one, type SP } from "@/components/notices";
-import { formatDate } from "@/components/format";
+import { SOURCE_LABELS, cap, formatDate } from "@/components/format";
 import { alertAction, pollFeedsAction, cikAction } from "@/app/actions";
 import { RefreshCw } from "lucide-react";
 
@@ -59,12 +59,12 @@ export default async function WatchlistPage({ searchParams }: { searchParams: SP
                   <div className="row">
                     <span className={`pill ${a.signalType === "breach_disclosure" ? "red" : "amber"}`}>{a.signalType === "breach_disclosure" ? "Breach disclosure" : "Risk signal"}</span>
                     {a.isSample ? <span className="pill">Sample feed, not live</span> : <span className="pill accent">Live: SEC EDGAR</span>}
-                    <span className="muted">{a.source.toUpperCase()} · {formatDate(a.publishedAt)}</span>
+                    <span className="muted">{SOURCE_LABELS[a.source] ?? a.source} · {formatDate(a.publishedAt)}</span>
                   </div>
                   <h2 style={{ margin: "8px 0 0" }}>{a.title}</h2>
                   <span className="sub"><Link href={`/loans/${a.loanId}?tab=alerts`}>{primary.borrowerName} · {primary.loanRef}</Link></span>
                 </div>
-                <span className="pill">{a.status}</span>
+                <span className="pill">{cap(a.status)}</span>
               </div>
               {a.excerpt ? <blockquote className="paper" style={{ minHeight: 0, padding: "12px 16px", margin: 0, lineHeight: "22px", backgroundImage: "none" }}>{a.excerpt}</blockquote> : null}
               <div className="detail" style={{ padding: 0, background: "none", borderTop: 0 }}>
@@ -72,7 +72,7 @@ export default async function WatchlistPage({ searchParams }: { searchParams: SP
                   <dt>Why it surfaced</dt><dd>{a.reason}</dd>
                   <dt>Matched entity</dt><dd>{a.matchedEntity}<span className="sub">{a.matchBasis}{a.matchNeedsReview ? ". Confirm the match applies to this borrower." : ""}</span></dd>
                   {a.url ? <><dt>Source</dt><dd><a href={a.url} target="_blank" rel="noopener noreferrer">{a.url}</a></dd></> : null}
-                  {related.length ? <><dt>Related items</dt><dd>{related.map((r) => <span key={r.alert.id} className="sub">{r.alert.isSample ? "Sample · " : ""}{r.alert.source}: {r.alert.title} ({formatDate(r.alert.publishedAt)})</span>)}</dd></> : null}
+                  {related.length ? <><dt>Related items</dt><dd>{related.map((r) => <span key={r.alert.id} className="sub">{r.alert.isSample ? "Sample · " : ""}{SOURCE_LABELS[r.alert.source] ?? r.alert.source}: {r.alert.title} ({formatDate(r.alert.publishedAt)})</span>)}</dd></> : null}
                   {a.reviewNote ? <><dt>Review note</dt><dd>{a.reviewNote}</dd></> : null}
                 </dl>
               </div>

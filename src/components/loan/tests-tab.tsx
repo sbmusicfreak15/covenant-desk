@@ -173,7 +173,7 @@ async function Worksheet({ t, ws, ctx, base, verify }: { t: Test; ws: Workspace;
           <div className="stack-8" style={{ marginTop: 16 }}>
             {breach ? (
               <div className="stack-8">
-                <div className="row"><span className="muted">Breach record</span><span className={`pill ${breach.status === "confirmed" ? "red" : "amber"}`}>{breach.status.replace(/_/g, " ")}</span></div>
+                <div className="row"><span className="muted">Breach record</span><span className={`pill ${breach.status === "confirmed" ? "red" : "amber"}`}>{breach.status === "proposed" ? "Awaiting confirmation" : breach.status === "not_a_breach" ? "Not a breach" : breach.status[0].toUpperCase() + breach.status.slice(1)}</span></div>
                 {breach.noticeDate ? <div className="tabular">Notice {formatDate(breach.noticeDate)} · cure by {breach.cureDeadline ? formatDate(breach.cureDeadline) : "—"}</div> : null}
                 {breach.defaultStatus === "event_of_default" ? <div className="pill red">Event of Default determined by {name(breach.defaultDeterminedBy)}</div> : null}
                 {breachApproval && ctx.perms.has("breach.confirm") && breachApproval.requestedBy !== ctx.userId ? (

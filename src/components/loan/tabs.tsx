@@ -5,7 +5,7 @@ import type { Workspace } from "@/services/queries";
 import { DOC_KIND_LABELS, DOC_KINDS } from "@/services/documents";
 import { Cite } from "@/components/cite";
 import { DocStatus, RecordStatus } from "@/components/status";
-import { fmtBytes, fmtDateTime, fmtMetric, formatDate, lineItem, quarterLabel } from "@/components/format";
+import { METRIC_LABELS, SOURCE_LABELS, cap, fmtBytes, fmtDateTime, fmtMetric, formatDate, lineItem, quarterLabel } from "@/components/format";
 import { LINE_ITEMS, formulaText } from "@/domain/calc";
 import { ApprovalForm } from "./approval-form";
 import {
@@ -140,7 +140,7 @@ export function InputsTab({ ws, ctx, base }: { ws: Workspace; ctx: Ctx; base: st
           <tbody>
             {ws.mappings.filter((m) => m.status !== "superseded").map((m) => (
               <tr key={m.id}>
-                <td>{m.metric.toUpperCase() === "DSCR" ? "DSCR" : m.metric[0].toUpperCase() + m.metric.slice(1)}</td>
+                <td>{METRIC_LABELS[m.metric] ?? m.metric}</td>
                 <td className="mono">{formulaText(m.spec)}</td>
                 <td className="mono">v{m.version}</td>
                 <td><RecordStatus value={m.status === "draft" ? "pending_approval" : "active"} /><span className="sub">{m.status === "active" ? `Approved by ${nameOf(ws, m.approvedBy)}` : m.proposedBySystem ? "Proposed from the agreement definitions" : `Proposed by ${nameOf(ws, m.proposedBy)}`}</span></td>
@@ -374,9 +374,9 @@ export function AlertsTab({ ws, base }: { ws: Workspace; base: string }) {
           {ws.alerts.map((a) => (
             <tr key={a.id}>
               <td className="tabular">{formatDate(a.publishedAt)}</td>
-              <td><Link className="row-link" href={`/watchlist?alert=${a.id}`}>{a.title}</Link><span className="sub">{a.isSample ? "Sample feed · " : ""}{a.source.toUpperCase()}{a.relatedCount ? ` · ${a.relatedCount} related` : ""}</span></td>
+              <td><Link className="row-link" href={`/watchlist?alert=${a.id}`}>{a.title}</Link><span className="sub">{a.isSample ? "Sample feed · " : ""}{SOURCE_LABELS[a.source] ?? a.source}{a.relatedCount ? ` · ${a.relatedCount} related` : ""}</span></td>
               <td>{a.matchedEntity}{a.matchNeedsReview ? <span className="sub" style={{ color: "var(--amber)" }}>Match needs review</span> : null}</td>
-              <td><span className="pill">{a.status}</span></td>
+              <td><span className="pill">{cap(a.status)}</span></td>
             </tr>
           ))}
         </tbody>

@@ -1,22 +1,41 @@
 // Runs before `next build` on Vercel: applies migrations, and seeds synthetic demo data when
 // DEMO_MODE=true. Skips cleanly when no database is connected yet so the first build passes.
-import { closeDb, getPool } from "../src/db/client";
-import { runMigrations } from "../src/db/migrate";
+// Migrations use the direct (unpooled) connection: advisory locks need a session.
+if (process.env.DATABASE_URL_UNPOOLED) process.env.DATABASE_URL = process.env.DATABASE_URL_UNPOOLED;
+
+const { closeDb, getPool } = await import("../src/db/client");
+const { runMigrations } = await import("../src/db/migrate");
 
 if (!process.env.DATABASE_URL && !process.env.POSTGRES_URL) {
-  console.log("[prepare-db] No DATABASE_URL; skipping migrations and seed");
+  console.log("[prepare-db] No DATABASE_URL; skipping migrations and seed. Connect Neon to the project.");
   process.exit(0);
 }
 const applied = await runMigrations(getPool());
 console.log(`[prepare-db] migrations: ${applied.length ? applied.join(", ") : "up to date"}`);
+
 if (process.env.DEMO_MODE === "true") {
-  const { seedDemo } = await import("../src/seed/seed");
+  // Seed only when private storage works, so a missing Blob store never leaves half-seeded data.
+  const { objectStore } = await import("../src/storage");
+  let storageOk = false;
   try {
-    const r = await seedDemo({ log: (m) => console.log(`[prepare-db] ${m}`) });
-    console.log(`[prepare-db] demo seed: ${r.created ? "created" : "already present"}`);
+    const probe = Buffer.from(`probe ${new Date().toISOString()}`);
+    const key = `healthcheck/build-${Date.now()}.txt`;
+    await objectStore().put(key, probe, "text/plain");
+    storageOk = (await objectStore().get(key)).equals(probe);
   } catch (err) {
-    console.error(`[prepare-db] demo seed failed: ${(err as Error).message}`);
-    process.exit(1);
+    console.log(`[prepare-db] private storage not reachable at build time: ${(err as Error).message.slice(0, 160)}`);
+  }
+  if (!storageOk) {
+    console.log("[prepare-db] Skipping demo seed. Connect a PRIVATE Blob store to the project and redeploy.");
+  } else {
+    const { seedDemo } = await import("../src/seed/seed");
+    try {
+      const r = await seedDemo({ log: (m) => console.log(`[prepare-db] ${m}`) });
+      console.log(`[prepare-db] demo seed: ${r.created ? "created" : "already present"}`);
+    } catch (err) {
+      console.error(`[prepare-db] demo seed failed: ${(err as Error).message}`);
+      process.exit(1);
+    }
   }
 }
 await closeDb();

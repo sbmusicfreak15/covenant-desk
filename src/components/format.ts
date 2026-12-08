@@ -47,3 +47,7 @@ export function fmtDateTime(d: Date | string | null | undefined) {
 export function fmtBytes(n: number) {
   return n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
 }
+
+export const METRIC_LABELS: Record<string, string> = { dscr: "DSCR", leverage: "Leverage", liquidity: "Liquidity" };
+export const SOURCE_LABELS: Record<string, string> = { edgar: "SEC filing", news: "News", transcript: "Earnings call", market: "Market data" };
+export const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1).replace(/_/g, " ") : s);

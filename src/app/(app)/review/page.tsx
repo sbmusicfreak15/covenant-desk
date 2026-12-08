@@ -3,7 +3,7 @@ import { requireCtx } from "@/auth/session";
 import { reviewQueue } from "@/services/queries";
 import { ApprovalForm } from "@/components/loan/approval-form";
 import { Notices, type SP } from "@/components/notices";
-import { fmtDateTime, formatDate, lineItem, quarterLabel } from "@/components/format";
+import { METRIC_LABELS, fmtDateTime, formatDate, lineItem, quarterLabel } from "@/components/format";
 import { formulaText } from "@/domain/calc";
 
 export const dynamic = "force-dynamic";
@@ -80,10 +80,10 @@ export default async function ReviewPage({ searchParams }: { searchParams: SP })
               <thead><tr><th>Item</th><th>Loan</th><th>Detail</th></tr></thead>
               <tbody>
                 {q.mappings.map((m) => (
-                  <tr key={m.id}><td><Link className="row-link" href={`/loans/${m.loanId}?tab=inputs`}>{m.metric.toUpperCase()} mapping v{m.version}</Link></td><td>{q.loans.get(m.loanId)}</td><td className="mono">{formulaText(m.spec)}</td></tr>
+                  <tr key={m.id}><td><Link className="row-link" href={`/loans/${m.loanId}?tab=inputs`}>{METRIC_LABELS[m.metric] ?? m.metric} mapping v{m.version}</Link></td><td>{q.loans.get(m.loanId)}</td><td className="mono">{formulaText(m.spec)}</td></tr>
                 ))}
                 {q.inputs.map((i) => (
-                  <tr key={i.id}><td><Link className="row-link" href={`/loans/${i.loanId}?tab=inputs`}>{lineItem(i.lineItem)}</Link></td><td>{q.loans.get(i.loanId)}</td><td>{quarterLabel(i.periodEnd)} · {i.entryMethod}</td></tr>
+                  <tr key={i.id}><td><Link className="row-link" href={`/loans/${i.loanId}?tab=inputs`}>{lineItem(i.lineItem)}</Link></td><td>{q.loans.get(i.loanId)}</td><td>{quarterLabel(i.periodEnd)} · {i.entryMethod === "csv" ? "CSV import" : i.entryMethod === "extracted" ? "Extracted" : i.entryMethod === "override" ? "Override" : "Manual"}</td></tr>
                 ))}
               </tbody>
             </table>
