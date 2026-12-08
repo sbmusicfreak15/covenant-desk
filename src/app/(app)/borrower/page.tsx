@@ -17,7 +17,7 @@ export default async function BorrowerPage({ searchParams }: { searchParams: SP 
   const open = requests.filter((r) => r.req.status === "open");
   return (
     <>
-      <div className="page-head"><div><h1>Requested uploads</h1><p>{borrower?.name}. Upload only what your lender requested. Files are screened before anyone opens them.</p></div></div>
+      <div className="page-head"><div><h1>Requested uploads</h1><p>{borrower?.name ? `${borrower.name.replace(/\.$/, "")}. ` : ""}Upload only what your lender requested. Files are screened before anyone opens them.</p></div></div>
       <Notices sp={sp} />
       {!open.length ? <div className="card empty"><strong>No open requests</strong>Your lender will send a request when a document is due.</div> : null}
       <div className="stack-12">
