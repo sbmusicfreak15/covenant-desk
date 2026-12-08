@@ -34,7 +34,7 @@ Preview and production use the same Neon database unless Neon preview branching 
 
 ## Verified
 
-- GitHub Actions: typecheck, 44 tests against Postgres 17, production build. All passing.
+- GitHub Actions: typecheck, 43 tests against Postgres 17, production build. All passing.
 - The tests cover the acceptance criteria. Other institutions are isolated by id, link, search, export and background job, plus raw RLS. Analysts can't self-approve, and borrowers see only their own requests. 1.10× DSCR against a 1.25× minimum gives Potential Breach with citations, and missing inputs give Insufficient Evidence. Amendment and waiver dates apply correctly, and earlier results reproduce. Reprocessing doesn't duplicate anything. Injected instructions change nothing.
 - Vercel preview: migrations and seed ran on Neon with private Blob. Checked by hand: portfolio, the loan workspace (register, source panel, tests worksheet, history diff), review queue, watchlist, admin, a borrower upload processed end to end, and an OCR upload.
 - Found and fixed on the preview: tesseract's worker files were missing from the Vercel bundle, and a crashed job could leave a document stuck. Dead jobs are now marked failed and the document can be retried.
