@@ -165,6 +165,19 @@ export async function processDocument(institutionId: string, documentId: string)
   return { processed: true, extractor: result.extractor };
 }
 
+/** Re-queue a document whose processing failed. */
+export async function reprocessDocument(ctx: Ctx, documentId: string) {
+  const doc = await withTenant(ctx.institutionId, async (tx) => {
+    const [d] = await tx.select().from(documents).where(eq(documents.id, documentId));
+    if (!d) throw new NotFoundError("Document not found");
+    await assertLoanAccess(tx, ctx, d.loanId, "document.upload");
+    if (d.status !== "failed") throw new ValidationError("Only failed documents can be reprocessed");
+    await audit(tx, ctx, { action: "document.reprocess_requested", entityType: "document", entityId: d.id, loanId: d.loanId });
+    return d;
+  });
+  await enqueue(ctx.institutionId, "document.process", { documentId: doc.id }, `document.process:${doc.id}:${Date.now()}`);
+}
+
 /** Lists documents on a loan the user can see. */
 export async function listDocuments(ctx: Ctx, loanId: string) {
   return withTenant(ctx.institutionId, async (tx) => {

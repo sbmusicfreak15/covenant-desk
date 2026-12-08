@@ -9,7 +9,7 @@ import type { Ctx } from "@/auth/context";
 import { AuthzError, NotFoundError, ValidationError } from "@/auth/errors";
 import { systemDb } from "@/db/client";
 import { institutions, users, type DocKind, type MappingSpec } from "@/db/schema";
-import { uploadDocument } from "@/services/documents";
+import { reprocessDocument, uploadDocument } from "@/services/documents";
 import {
   approveMapping, decideApproval, editCovenantDraft, proposeMapping, resolveFlag, returnToDraft, submitCovenant, submitWaiver,
   EDITABLE_FIELDS, type EditableField,
@@ -108,6 +108,14 @@ export async function uploadAction(form: FormData) {
     if (r.duplicate) return "This exact file is already on the loan; nothing new was created";
     kickJobs(ctx.institutionId);
     return "Uploaded and quarantined for screening. Processing has started";
+  });
+}
+
+export async function reprocessAction(form: FormData) {
+  await run(form, async (ctx) => {
+    await reprocessDocument(ctx, str(form, "id"));
+    kickJobs(ctx.institutionId);
+    return "Queued for processing again";
   });
 }
 

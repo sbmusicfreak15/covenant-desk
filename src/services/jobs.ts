@@ -23,6 +23,7 @@ export async function enqueue(institutionId: string, kind: JobKind, payload: Rec
  * receive the job's institution id and open tenant-scoped transactions with it. */
 export async function runPendingJobs(limit = 10, filter?: { institutionId?: string }) {
   await import("./job-handlers"); // registers handlers
+  await sweepDeadJobs();
   const results: { id: string; kind: string; ok: boolean; error?: string }[] = [];
   for (let i = 0; i < limit; i++) {
     const claimed = await systemDb().execute(sql`
@@ -58,6 +59,24 @@ export async function runPendingJobs(limit = 10, filter?: { institutionId?: stri
     }
   }
   return results;
+}
+
+/** Jobs whose process died mid-run (for example a crashed function) and that have used up
+ * their attempts are marked failed, and their document is marked failed so it can be retried. */
+async function sweepDeadJobs() {
+  const dead = await systemDb().execute(sql`
+    update jobs set status = 'failed', finished_at = now(), last_error = coalesce(last_error, 'Processing stopped unexpectedly')
+    where status = 'running' and locked_at < now() - interval '10 minutes' and attempts >= max_attempts
+    returning institution_id, kind, payload`);
+  for (const row of dead.rows as { institution_id: string; kind: string; payload: { documentId?: string } }[]) {
+    if (row.kind === "document.process" && row.payload.documentId) {
+      const { withTenant } = await import("@/db/client");
+      const { documents } = await import("@/db/schema");
+      await withTenant(row.institution_id, (tx) => tx.update(documents)
+        .set({ status: "failed", error: "Processing stopped unexpectedly" })
+        .where(and(eq(documents.id, row.payload.documentId!), eq(documents.status, "processing"))));
+    }
+  }
 }
 
 /** Error text for job records and logs: type and message only, capped, without document content. */

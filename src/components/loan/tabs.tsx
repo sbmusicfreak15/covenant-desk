@@ -9,7 +9,7 @@ import { METRIC_LABELS, SOURCE_LABELS, cap, fmtBytes, fmtDateTime, fmtMetric, fo
 import { LINE_ITEMS, formulaText } from "@/domain/calc";
 import { ApprovalForm } from "./approval-form";
 import {
-  approveMappingAction, enterInputAction, importCsvAction, overrideAction, processQueueAction, resolveFlagAction, submitWaiverAction,
+  approveMappingAction, enterInputAction, importCsvAction, overrideAction, processQueueAction, reprocessAction, resolveFlagAction, submitWaiverAction,
   uploadAction, uploadRequestAction, validateInputAction,
 } from "@/app/actions";
 
@@ -112,7 +112,14 @@ export function DocumentsTab({ ws, ctx, base }: { ws: Workspace; ctx: Ctx; base:
                   <td>{DOC_KIND_LABELS[d.kind]}</td>
                   <td className="tabular">{d.effectiveDate ? formatDate(d.effectiveDate) : d.periodEnd ? quarterLabel(d.periodEnd) : "—"}</td>
                   <td>{nameOf(ws, d.uploadedBy)}<span className="sub">{fmtDateTime(d.uploadedAt)}</span></td>
-                  <td><DocStatus value={d.status} />{d.status === "rejected" ? <span className="sub">{((d.scanResult as { reasons?: string[] }).reasons ?? []).join("; ")}</span> : null}</td>
+                  <td>
+                    <DocStatus value={d.status} />
+                    {d.status === "rejected" ? <span className="sub">{((d.scanResult as { reasons?: string[] }).reasons ?? []).join("; ")}</span> : null}
+                    {d.status === "failed" ? <span className="sub">{d.error}</span> : null}
+                    {d.status === "failed" && ctx.perms.has("document.upload") ? (
+                      <form action={reprocessAction} style={{ marginTop: 6 }}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="back" value={base} /><button className="btn sm" type="submit">Retry processing</button></form>
+                    ) : null}
+                  </td>
                   <td>{warn.length ? warn.map((w, i) => <span key={i} className="sub" style={{ color: w.type === "untrusted_instruction" ? "var(--red)" : "var(--amber)" }}>{w.message}</span>) : <span className="muted">None</span>}</td>
                 </tr>
               );
