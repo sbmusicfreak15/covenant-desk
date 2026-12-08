@@ -15,6 +15,9 @@ import { STANDARD_MAPPINGS } from "@/domain/calc";
 import { ALDER, COASTAL, DANA, GRACE, KESTREL, LENA, MARCUS, MERIDIAN, PRIYA, SAM, TOM, as, hasDb, inst, loanByRef } from "./helpers";
 import { OTHER_SLUG } from "@/seed/seed";
 
+/** Drizzle wraps driver errors; the Postgres message is on the cause. */
+const dbMessage = (e: unknown) => `${(e as Error)?.message ?? ""} ${((e as { cause?: Error })?.cause?.message) ?? ""}`;
+
 describe.skipIf(!hasDb)("approval rules", () => {
   it("an analyst cannot approve their own submission, and lacks the approval permission anyway", async () => {
     const priya = await as(PRIYA);
@@ -44,8 +47,9 @@ describe.skipIf(!hasDb)("approval rules", () => {
   it("the database rejects a self-approval even if application checks were bypassed", async () => {
     const priya = await as(PRIYA);
     const i = await inst();
-    await expect(withTenant(i.id, (tx) => tx.execute(sql`
-      update approvals set status = 'approved', decided_by = requested_by where requested_by = ${priya.userId}`))).rejects.toThrow(/check constraint/i);
+    const err = await withTenant(i.id, (tx) => tx.execute(sql`
+      update approvals set status = 'approved', decided_by = requested_by where requested_by = ${priya.userId}`)).catch((e) => e);
+    expect(dbMessage(err)).toMatch(/check constraint/i);
   });
 
   it("financial inputs need a second person to validate, and overrides need an approver", async () => {
@@ -157,9 +161,10 @@ describe.skipIf(!hasDb)("institution isolation", () => {
     const allUsers = await withTenant(ridge.id, (tx) => tx.select().from(users));
     expect(allUsers.every((u) => u.institutionId === ridge.id)).toBe(true);
     // Writing a row tagged with another institution is refused.
-    await expect(withTenant(ridge.id, (tx) => tx.insert(inputMappings).values({
+    const err = await withTenant(ridge.id, (tx) => tx.insert(inputMappings).values({
       institutionId: harbor.id, loanId: seen[0].id, metric: "dscr", version: 99, spec: STANDARD_MAPPINGS.dscr, status: "draft",
-    }))).rejects.toThrow(/row-level security/i);
+    })).catch((e) => e);
+    expect(dbMessage(err)).toMatch(/row-level security/i);
   });
 
   it("background processing cannot cross institutions", async () => {

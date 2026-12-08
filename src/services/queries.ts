@@ -99,3 +99,5 @@ export async function borrowerPortal(ctx: Ctx) {
     return { borrower: b ?? null, requests, receipts };
   });
 }
+
+export type Workspace = Awaited<ReturnType<typeof loanWorkspace>>;

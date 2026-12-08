@@ -4,6 +4,14 @@ import type { Tx } from "@/db/client";
 import { auditEvents } from "@/db/schema";
 import type { Ctx } from "@/auth/context";
 
+/** Stable JSON: object keys sorted, so the hash does not depend on how jsonb reorders keys. */
+export function canonicalJson(v: unknown): string {
+  if (v === null || typeof v !== "object") return JSON.stringify(v ?? null);
+  if (Array.isArray(v)) return `[${v.map(canonicalJson).join(",")}]`;
+  const o = v as Record<string, unknown>;
+  return `{${Object.keys(o).filter((k) => o[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${canonicalJson(o[k])}`).join(",")}}`;
+}
+
 export type Actor = Ctx | { system: true; institutionId: string; label: string };
 
 export type AuditInput = {
@@ -37,7 +45,7 @@ export async function audit(tx: Tx, actor: Actor, input: AuditInput) {
   const actorLabel = "system" in actor ? actor.label : `${actor.name} (${actor.role})`;
   const createdAt = new Date();
   const metadata = scrub(input.metadata);
-  const body = JSON.stringify({
+  const body = canonicalJson({
     institutionId, actorId, actorLabel, action: input.action, entityType: input.entityType,
     entityId: input.entityId ?? null, loanId: input.loanId ?? null, reason: input.reason ?? null,
     metadata, createdAt: createdAt.toISOString(), prev: prev?.hash ?? null,
@@ -55,7 +63,7 @@ export async function verifyAuditChain(tx: Tx, institutionId: string) {
   const rows = await tx.select().from(auditEvents).where(eq(auditEvents.institutionId, institutionId)).orderBy(auditEvents.id);
   let prev: string | null = null;
   for (const r of rows) {
-    const body: string = JSON.stringify({
+    const body: string = canonicalJson({
       institutionId: r.institutionId, actorId: r.actorId, actorLabel: r.actorLabel, action: r.action,
       entityType: r.entityType, entityId: r.entityId, loanId: r.loanId, reason: r.reason, metadata: r.metadata,
       createdAt: r.createdAt.toISOString(), prev,
