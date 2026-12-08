@@ -20,6 +20,8 @@ export async function extractPdfPages(buf: Buffer, opts: { ocr?: boolean } = {})
       errorHandler: (e: unknown) => { workerError = e; },
     });
     try {
+      // Loan documents are single-column text; treating the page as one block keeps lines in reading order.
+      await worker.setParameters({ tessedit_pageseg_mode: "6" as never, preserve_interword_spaces: "1" });
       const { renderPageAsImage } = await import("unpdf");
       for (const p of needOcr) {
         const doc = await getDocumentProxy(new Uint8Array(buf));

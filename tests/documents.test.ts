@@ -53,7 +53,8 @@ describe("extraction from the synthetic agreements", () => {
     const pages = await extractPdfPages(await file("alder-ridge-q3-2026-certificate-scanned.pdf"));
     expect(pages[0].ocr).toBe(true);
     expect(pages[0].text).toMatch(/COMPLIANCE CERTIFICATE/i);
-    expect(pages[0].text).toMatch(/September 30, 2026/);
+    expect(pages[0].text).toMatch(/Fiscal Quarter ended September 30, 2026/);
+    expect(pages[0].text).toMatch(/Alder Ridge Packaging LLC/);
   });
 
   it("masks text addressed to an AI model and flags it", async () => {
