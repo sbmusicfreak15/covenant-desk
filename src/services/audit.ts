@@ -55,12 +55,12 @@ export async function verifyAuditChain(tx: Tx, institutionId: string) {
   const rows = await tx.select().from(auditEvents).where(eq(auditEvents.institutionId, institutionId)).orderBy(auditEvents.id);
   let prev: string | null = null;
   for (const r of rows) {
-    const body = JSON.stringify({
+    const body: string = JSON.stringify({
       institutionId: r.institutionId, actorId: r.actorId, actorLabel: r.actorLabel, action: r.action,
       entityType: r.entityType, entityId: r.entityId, loanId: r.loanId, reason: r.reason, metadata: r.metadata,
       createdAt: r.createdAt.toISOString(), prev,
     });
-    const hash = createHash("sha256").update(body).digest("hex");
+    const hash: string = createHash("sha256").update(body).digest("hex");
     if (r.prevHash !== prev || r.hash !== hash) return { ok: false as const, brokenAt: r.id, count: rows.length };
     prev = r.hash;
   }

@@ -42,6 +42,8 @@ jobs:
           name: package-lock
           path: package-lock.json
           if-no-files-found: ignore
+      - name: Versions
+        run: npm ls next react ai drizzle-orm unpdf tesseract.js @vercel/blob openid-client jose lucide-react zod @napi-rs/canvas pg vitest --depth=0 || true
       - name: Typecheck
         run: npm run typecheck
       - name: Tests (calculations, approvals, isolation, workflow)
