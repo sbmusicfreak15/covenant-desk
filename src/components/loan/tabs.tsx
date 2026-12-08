@@ -278,7 +278,7 @@ export function HistoryTab({ ws, ctx, base }: { ws: Workspace; ctx: Ctx; base: s
                 {DIFF_FIELDS.map(([f, label]) => {
                   const a = (v1 as Record<string, unknown>)[f] ?? null;
                   const b = (v2 as Record<string, unknown>)[f] ?? null;
-                  const show = (x: unknown) => (x == null ? "—" : f === "threshold" ? fmtMetric(String(x), v2.thresholdUnit) : f.startsWith("effective") ? formatDate(String(x)) : String(x));
+                  const show = (x: unknown) => (x == null ? "—" : f === "threshold" ? fmtMetric(String(x), v2.thresholdUnit) : f === "comparator" ? (x === ">=" ? "Minimum" : "Maximum") : f === "status" ? cap(String(x)) : f === "frequency" ? cap(String(x)) : f.startsWith("effective") ? formatDate(String(x)) : String(x));
                   return <tr key={f}><td>{label}</td><td className="tabular">{show(a)}</td><td className={`tabular ${String(a) !== String(b) ? "changed" : ""}`}>{show(b)}</td></tr>;
                 })}
               </tbody>

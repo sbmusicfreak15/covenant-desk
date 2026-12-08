@@ -14,6 +14,7 @@ export type InstitutionSettings = {
   retentionYears?: number;
   dataResidency?: string;
   approachingBand?: number;
+  seedVersion?: string;
 };
 
 export const institutions = pgTable("institutions", {

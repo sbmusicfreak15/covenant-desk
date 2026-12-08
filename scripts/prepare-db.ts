@@ -10,6 +10,23 @@ if (!process.env.DATABASE_URL && !process.env.POSTGRES_URL) {
   console.log("[prepare-db] No DATABASE_URL; skipping migrations and seed. Connect Neon to the project.");
   process.exit(0);
 }
+// Demo-only databases are rebuilt when the synthetic data set changes. This never runs if any
+// institution is not flagged as demo, so it cannot touch real data.
+if (process.env.DEMO_MODE === "true") {
+  const pool = getPool();
+  const exists = (await pool.query("select to_regclass('public.institutions') as t")).rows[0].t;
+  if (exists) {
+    const { SEED_VERSION, DEMO_SLUG } = await import("../src/seed/seed");
+    const r = (await pool.query(
+      "select count(*) filter (where not is_demo)::int as real, count(*) filter (where slug = $1)::int as demo, max(case when slug = $1 then settings->>'seedVersion' end) as version from institutions",
+      [DEMO_SLUG],
+    )).rows[0] as { real: number; demo: number; version: string | null };
+    if (r.real === 0 && r.demo === 1 && r.version !== SEED_VERSION) {
+      console.log(`[prepare-db] demo data version ${r.version ?? "1"} -> ${SEED_VERSION}: rebuilding the demo-only database`);
+      await pool.query("drop schema public cascade; create schema public;");
+    }
+  }
+}
 const applied = await runMigrations(getPool());
 console.log(`[prepare-db] migrations: ${applied.length ? applied.join(", ") : "up to date"}`);
 

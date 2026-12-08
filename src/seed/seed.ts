@@ -19,6 +19,8 @@ import { pollFeeds } from "@/services/alerts";
 const FILES = path.join(process.cwd(), "demo-data/files");
 export const DEMO_SLUG = "harbor-pine-demo";
 export const OTHER_SLUG = "ridgeline-demo";
+/** Bump when the synthetic data changes; demo-only databases are rebuilt on the next deploy. */
+export const SEED_VERSION = "2";
 
 type Person = { email: string; name: string; role: Role; grants?: string[]; borrower?: string };
 
@@ -111,7 +113,7 @@ export async function seedDemo(opts: { log?: (m: string) => void } = {}) {
 
   const [harbor] = await db.insert(institutions).values({
     slug: DEMO_SLUG, name: "Harbor & Pine Community Bank (demo)", isDemo: true,
-    settings: { aiProvider: "none", aiApproved: false, mfaRequired: true, retentionYears: 7, dataResidency: "United States", aiMaxCharsPerCall: 24000 },
+    settings: { aiProvider: "none", aiApproved: false, mfaRequired: true, retentionYears: 7, dataResidency: "United States", aiMaxCharsPerCall: 24000, seedVersion: SEED_VERSION },
   }).returning();
   const [ridge] = await db.insert(institutions).values({
     slug: OTHER_SLUG, name: "Ridgeline Credit Partners (demo)", isDemo: true, settings: { aiProvider: "none", retentionYears: 7 },

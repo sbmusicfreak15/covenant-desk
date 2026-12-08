@@ -122,7 +122,7 @@ build("coastal-freight-credit-agreement.pdf", agreement(
     COASTAL, "The Borrower", "September 1, 2023", "$32,000,000", "1.25", "3.75", "$3,000,000", "December 31, 2023",
     {"ebitda_def": '"EBITDA" means, for any Test Period, consolidated net income plus interest expense, income taxes, depreciation and amortization, plus other non-recurring items approved by the Lender in its reasonable discretion.',
      "lev_exception": " The Total Leverage Ratio shall exclude any Fiscal Quarter in which a Permitted Acquisition is consummated."}))
-build("coastal-freight-q2-2026-package.pdf", package(COASTAL, "June 30, 2026", rows(9500000, 1300000, 700000, 4000000, 2700000, 30100000, 3300000, 2500000)))
+build("coastal-freight-q2-2026-package.pdf", package(COASTAL, "June 30, 2026", rows(10400000, 1300000, 700000, 4000000, 2600000, 30100000, 3300000, 2500000)))
 build("coastal-freight-q3-2026-financials.pdf", package(COASTAL, "September 30, 2026", rows(9200000, 1250000, 690000, 4000000, 2600000, 29400000, 3100000, 2500000), with_certificate=False))
 build("coastal-freight-q3-2026-compliance-certificate.pdf", [[
     ("h", "COMPLIANCE CERTIFICATE"),

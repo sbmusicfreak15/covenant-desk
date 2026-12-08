@@ -27,8 +27,8 @@ export async function refreshReportingObligations(tx: Tx, loanId: string, asOf =
   for (const c of rpt) {
     if (!c.deadlineDays) continue;
     const periods = c.frequency === "annual"
-      ? yearEndsBetween(addDays(loan.monitoringStart, -400), asOf)
-      : quarterEndsBetween(addDays(loan.monitoringStart, -120), asOf);
+      ? yearEndsBetween(addDays(loan.monitoringStart, -400), addDays(asOf, 92))
+      : quarterEndsBetween(addDays(loan.monitoringStart, -120), addDays(asOf, 92));
     for (const period of periods) {
       const due = addDays(period, c.deadlineDays);
       if (due < loan.monitoringStart) continue;
