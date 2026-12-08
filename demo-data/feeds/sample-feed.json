@@ -1,0 +1,47 @@
+{
+  "_note": "Sample feed. Fictional issuers and events, labeled as sample data in the app. Not from any live provider.",
+  "items": [
+    {
+      "provider": "sample-edgar",
+      "source": "edgar",
+      "id": "0009990001-26-000187",
+      "borrower": "Alder Ridge Packaging LLC",
+      "entityName": "Alder Industrial Group, Inc.",
+      "cik": "0009990001",
+      "form": "8-K",
+      "items": [
+        "2.05",
+        "2.06"
+      ],
+      "title": "Form 8-K: Costs associated with exit activities; material impairment",
+      "publishedAt": "2026-11-18",
+      "url": null,
+      "excerpt": "On November 14, 2026, the Board approved a plan to close the Company's Joliet corrugated packaging plant operated by its subsidiary Alder Ridge Packaging LLC. The Company expects to record a non-cash impairment charge of approximately $4.2 million in the fourth quarter.",
+      "topic": "joliet-plant-closure"
+    },
+    {
+      "provider": "sample-news",
+      "source": "news",
+      "id": "news-2026-11-19-alder-joliet",
+      "borrower": "Alder Ridge Packaging LLC",
+      "entityName": "Alder Industrial Group, Inc.",
+      "title": "Regional packaging maker to close Joliet plant",
+      "publishedAt": "2026-11-19",
+      "url": null,
+      "excerpt": "Alder Industrial Group said it will close a corrugated packaging plant in Joliet, citing lower volumes from two large customers.",
+      "topic": "joliet-plant-closure"
+    },
+    {
+      "provider": "sample-market",
+      "source": "market",
+      "id": "mkt-2026-11-18-AIGX",
+      "borrower": "Alder Ridge Packaging LLC",
+      "entityName": "Alder Industrial Group, Inc.",
+      "title": "Parent issuer shares fell 11.4% in one session",
+      "publishedAt": "2026-11-18",
+      "url": null,
+      "excerpt": "Close-to-close decline of 11.4% on volume 3.1x the 30-day average.",
+      "topic": "joliet-plant-closure"
+    }
+  ]
+}
