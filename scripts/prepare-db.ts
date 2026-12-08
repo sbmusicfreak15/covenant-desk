@@ -39,3 +39,4 @@ if (process.env.DEMO_MODE === "true") {
   }
 }
 await closeDb();
+export {};
